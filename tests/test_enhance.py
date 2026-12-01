@@ -1,0 +1,164 @@
+"""端到端测试：BIMEF 主方法、四个基线、工具函数、评测台、复现性。
+
+核心承诺：
+  1. 只有一条增强路径，不依赖任何可选依赖（numpy + Pillow）；
+  2. 结果确定（同一张图两次逐像素相同），且有 PSNR 基准断言；
+  3. 主方法在测试集上明显优于全部基线。
+"""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+import unittest
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from pylight import config, evaluate, methods, metrics, traditional  # noqa: E402
+
+LOW = pathlib.Path(config.EVAL_DIR) / "low" / "1.png"
+HIGH = pathlib.Path(config.EVAL_DIR) / "high" / "1.png"
+
+
+class TestUtils(unittest.TestCase):
+    def test_box_preserves_constant(self):
+        img = np.full((20, 20), 0.3)
+        np.testing.assert_allclose(traditional.box(img, 3), img, atol=1e-9)
+
+    def test_box_matches_naive(self):
+        rng = np.random.default_rng(0)
+        img = rng.random((12, 12))
+        r = 2
+        got = traditional.box(img, r)
+        p = np.pad(img, r, mode="edge")
+        want = np.array(
+            [[p[i:i + 2 * r + 1, j:j + 2 * r + 1].mean()
+              for j in range(img.shape[1])] for i in range(img.shape[0])]
+        )
+        np.testing.assert_allclose(got, want, atol=1e-9)
+
+    def test_guided_preserves_edges(self):
+        img = np.zeros((40, 40))
+        img[:, 20:] = 1.0
+        out = traditional.guided(img, img, 3, 1e-4)
+        self.assertLess(out[:, 15].mean(), 0.2)
+        self.assertGreater(out[:, 25].mean(), 0.8)
+
+    def test_soft_shoulder_monotonic(self):
+        x = np.linspace(0, 1, 512).reshape(16, 32)
+        y = traditional.soft_shoulder(x, 0.9)
+        self.assertTrue(np.all(np.diff(y.reshape(-1)) >= -1e-12))
+        self.assertLessEqual(y.max(), 1.0)
+
+    def test_noise_estimate_clean_vs_noisy(self):
+        rng = np.random.default_rng(1)
+        flat = np.full((64, 64, 3), 0.5)
+        noisy = np.clip(flat + rng.normal(0, 0.05, flat.shape), 0, 1)
+        self.assertLess(traditional.estimate_noise(flat), traditional.estimate_noise(noisy))
+
+
+class TestBIMEF(unittest.TestCase):
+    def test_brightens_dark_image(self):
+        img = np.full((24, 24, 3), 0.05)
+        out = methods.enhance(img)
+        self.assertGreater(float(out.mean()), 5 * float(img.mean()))
+
+    def test_output_range(self):
+        rng = np.random.default_rng(2)
+        img = rng.random((32, 32, 3)) * 0.2
+        out = methods.enhance(img)
+        self.assertGreaterEqual(float(out.min()), 0.0)
+        self.assertLessEqual(float(out.max()), 1.0)
+
+    def test_target_slider_changes_brightness(self):
+        rng = np.random.default_rng(3)
+        img = np.clip(rng.random((32, 32, 3)) * 0.15, 0, 1)
+        dark = methods.enhance(img, methods.Params(target=0.30))
+        bright = methods.enhance(img, methods.Params(target=0.50))
+        self.assertGreater(float(bright.mean()), float(dark.mean()))
+
+    def test_deterministic(self):
+        rng = np.random.default_rng(4)
+        img = rng.random((40, 40, 3)) * 0.2
+        np.testing.assert_allclose(methods.enhance(img), methods.enhance(img), atol=1e-12)
+
+    def test_highlight_not_clipped_hard(self):
+        """软肩部应让高光保留层次，而不是整片压成 1.0。"""
+        rng = np.random.default_rng(5)
+        img = np.clip(rng.random((48, 48, 3)) * 0.3 + 0.6, 0, 1)
+        out = methods.enhance(img, methods.Params(target=0.55))
+        self.assertLess(float((out > 0.999).mean()), 0.25)
+
+
+class TestBaselines(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(6)
+        self.img = np.clip(rng.random((32, 32, 3)) * 0.25, 0, 1)
+
+    def test_all_baselines_run(self):
+        for name, (_label, fn) in methods.METHODS.items():
+            out = fn(self.img)
+            self.assertEqual(out.shape, self.img.shape, name)
+            self.assertGreaterEqual(float(out.min()), 0.0, name)
+            self.assertLessEqual(float(out.max()), 1.0, name)
+
+    def test_bimef_beats_all_baselines(self):
+        from pylight import io
+
+        low = io.load(LOW)
+        high = io.load(HIGH)
+        ours = metrics.psnr(methods.enhance(low), high)
+        for name, (_label, fn) in methods.METHODS.items():
+            if name == "bimef":
+                continue
+            self.assertGreater(ours, metrics.psnr(fn(low), high), name)
+
+
+class TestAnalyze(unittest.TestCase):
+    def test_scene_labels(self):
+        self.assertEqual(methods.analyze(np.full((8, 8, 3), 0.02))["scene"], "极暗")
+        self.assertEqual(methods.analyze(np.full((8, 8, 3), 0.5))["scene"], "正常曝光")
+
+    def test_returns_required_keys(self):
+        info = methods.analyze(np.full((8, 8, 3), 0.1))
+        for k in ("scene", "reason", "geo", "p50", "noise"):
+            self.assertIn(k, info)
+
+
+class TestEvaluate(unittest.TestCase):
+    def test_small_run(self):
+        res = evaluate.evaluate_all(config.EVAL_DIR, out_dir=None, limit=2)
+        self.assertEqual(res["images"], 2)
+        names = {row["name"] for row in res["summary"]}
+        self.assertIn("bimef", names)
+        self.assertIn("gamma", names)
+
+    def test_list_pairs(self):
+        self.assertEqual(len(evaluate.list_pairs(config.EVAL_DIR)), 15)
+
+
+class TestReproducibility(unittest.TestCase):
+    """换台机器跑，这几个数必须一样（允许 0.05 dB 的浮点误差）。"""
+
+    def test_single_image_psnr(self):
+        from pylight import io
+
+        out = methods.enhance(io.load(LOW))
+        value = metrics.psnr(out, io.load(HIGH))
+        self.assertAlmostEqual(value, 23.99, delta=0.05)
+
+    def test_dataset_average(self):
+        from pylight import io
+
+        ps = [
+            metrics.psnr(methods.enhance(io.load(lp)), io.load(hp))
+            for _, lp, hp in evaluate.list_pairs(config.EVAL_DIR)
+        ]
+        self.assertAlmostEqual(float(np.mean(ps)), 18.39, delta=0.1)
+
+
+if __name__ == "__main__":
+    unittest.main()

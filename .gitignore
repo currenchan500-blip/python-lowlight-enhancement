@@ -1,0 +1,23 @@
+﻿# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 运行时产物（可随时重新生成）
+outputs/results/
+outputs/batch/
+outputs/*.png
+outputs/uid.txt
+outputs/*.log
+outputs/*.err
+outputs/denoise_compare.png
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 说明：data/eval15 与 docs/ 是故意提交的（示例数据 + 答辩素材）。

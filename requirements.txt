@@ -1,0 +1,7 @@
+# Two dependencies, both pure-Python wheels, about 25 MB total.
+# ASCII only on purpose: Chinese comments in a requirements file break
+# `pip install -r` on GBK Windows consoles (UnicodeDecodeError).
+#
+# No torch, no scipy, no OpenCV. Everything is numpy.
+numpy>=1.21,<3
+Pillow>=9.0
