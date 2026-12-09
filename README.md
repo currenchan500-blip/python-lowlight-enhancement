@@ -78,7 +78,7 @@ python run.py serve --open           # 打开交互界面
 | `python run.py` / `serve` | 打开交互界面（默认 http://127.0.0.1:8800） |
 | `python run.py check` | 环境自检：依赖、数据、目录 |
 | `python run.py evaluate` | 六种方法横向评测，带进度条，表格打印到终端 |
-| `python run.py test` | 逐条列出 49 个测试的结果，带进度条（比 unittest 默认可读） |
+| `python run.py test` | 逐条列出 55 个测试的结果，带进度条（比 unittest 默认可读） |
 | `python run.py batch 目录` | 批量处理一个文件夹，输出对比图 + summary.csv |
 | `python -m unittest discover -s tests -t .` | 原始 unittest 输出 |
 
@@ -263,7 +263,7 @@ python-lowlight-enhancement/
 ├── assets/                 # 网页图片素材 + README 截图
 ├── data/eval15/            # 15 对测试图（low + high），随仓库提供
 ├── samples/                # 一张真实教室照片，可用来跑批量演示
-├── tests/                  # 49 个自动化测试
+├── tests/                  # 55 个自动化测试
 ├── requirements.txt        # numpy + Pillow
 └── README.md
 ```
@@ -278,7 +278,7 @@ python-lowlight-enhancement/
 python run.py test
 ```
 
-它会把 49 个测试**逐条列出来**，能清楚看到是在测试什么：
+它会把 55 个测试**逐条列出来**，能清楚看到是在测试什么：
 
 ```
 【算法 · 基础算子】
@@ -290,7 +290,7 @@ python run.py test
   ✓ 15 张平均 PSNR 必须是 18.39±0.1 dB                 2931.7 ms
   ...
 ──────────────────────────────────────────────────────────────
-  全部通过：49 / 49，用时 12.4 秒
+  全部通过：55 / 55，用时 12.4 秒
 ──────────────────────────────────────────────────────────────
 ```
 
@@ -362,12 +362,12 @@ test_deterministic         同一张图跑两次，逐像素完全相同
 | 关键设计 | 把引导滤波正则项从常数改成逐像素 `(kσ/L)²`，贡献 +0.88 dB / SSIM +0.20 |
 | 参数 | 做了 6×5 二维扫描，确认 0.40 / 2.0 最优且不敏感 |
 | 界面 | 推翻重写过两次，最终定为 Neo-Brutalism |
-| 验证 | 49 个测试 + 6 个方法的横向评测 + 15 张图 × 30 组参数的敏感性分析 |
+| 验证 | 55 个测试 + 6 个方法的横向评测 + 15 张图 × 30 组参数的敏感性分析 |
 
 ### 如何验证
 
 ```bash
-python -m unittest discover -s tests -t .   # 49 个测试，全过说明算法和接口都对
+python -m unittest discover -s tests -t .   # 55 个测试，全过说明算法和接口都对
 python run.py evaluate                      # 重跑评测，数字应与本文一致
 ```
 
