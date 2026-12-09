@@ -17,7 +17,7 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from pylight import config, evaluate, methods, metrics, traditional  # noqa: E402
+from pylight import config, evaluate, gallery, methods, metrics, traditional  # noqa: E402
 
 LOW = pathlib.Path(config.EVAL_DIR) / "low" / "1.png"
 HIGH = pathlib.Path(config.EVAL_DIR) / "high" / "1.png"
@@ -158,6 +158,31 @@ class TestReproducibility(unittest.TestCase):
             for _, lp, hp in evaluate.list_pairs(config.EVAL_DIR)
         ]
         self.assertAlmostEqual(float(np.mean(ps)), 18.39, delta=0.1)
+
+
+class TestRecommendation(unittest.TestCase):
+    """「帮我挑亮度」的推荐规则。
+
+    回归：修理前，四档全部过曝时会退化成"挑最亮的"，也就是过曝最严重的那档。
+    """
+
+    def _opts(self, pairs):
+        return [{"label": f"o{i}", "target": t, "over": o} for i, (t, o) in enumerate(pairs)]
+
+    def test_picks_brightest_safe_option(self):
+        opts = self._opts([(0.30, 0.000), (0.36, 0.010), (0.42, 0.050), (0.50, 0.090)])
+        self.assertEqual(gallery.pick_recommended(opts)["target"], 0.36)
+
+    def test_falls_back_to_least_over_exposed(self):
+        """没有安全选项时，必须挑过曝最少的，而不是最亮的。"""
+        opts = self._opts([(0.30, 0.029), (0.36, 0.053), (0.42, 0.075), (0.50, 0.105)])
+        picked = gallery.pick_recommended(opts)
+        self.assertEqual(picked["target"], 0.30)
+        self.assertEqual(picked["over"], 0.029)
+
+    def test_threshold_is_respected(self):
+        opts = self._opts([(0.30, 0.019), (0.50, 0.021)])
+        self.assertEqual(gallery.pick_recommended(opts)["target"], 0.30)
 
 
 if __name__ == "__main__":
