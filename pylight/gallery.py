@@ -24,6 +24,9 @@ THUMB_EDGE = 420
 BATCH_EDGE = 640
 ZIP_EDGE = 1200
 
+# 认为"高光没被切坏"的过曝上限
+SAFE_OVER = 0.02
+
 # 亮度选项：不给数字，给"感觉"
 BRIGHTNESS_OPTIONS = (
     (0.30, "偏暗"),
@@ -63,14 +66,26 @@ def brightness_options(img: np.ndarray) -> list[dict]:
             }
         )
 
-    # 推荐规则：在"高光还没被切掉"的选项里，挑最亮的那个。
-    # 不用综合分——实测四个选项的综合分只差 0.5（93.1/92.9/92.6），
-    # 区分度太低；而过曝从 0% 跳到 4% 是肉眼看得见的差别。
-    safe = [o for o in out if o["over"] <= 0.02] or out
-    best = max(safe, key=lambda o: o["target"])
+    best = pick_recommended(out)
     for o in out:
         o["recommended"] = o is best
     return out
+
+
+def pick_recommended(options: list[dict]) -> dict:
+    """挑一个推荐项。
+
+    规则：在"高光还没被切坏"（过曝 <= SAFE_OVER）的选项里挑**最亮**的那个；
+    如果一个都没有（极端大光比的照片，四档都会过曝），就退而求其次，
+    挑**过曝最少**的那个——而不是最亮的。
+
+    不用综合分：实测四档的综合分只差 0.5，区分度太低；
+    而过曝从 0% 跳到 4% 是肉眼看得见的差别。
+    """
+    safe = [o for o in options if o["over"] <= SAFE_OVER]
+    if safe:
+        return max(safe, key=lambda o: o["target"])
+    return min(options, key=lambda o: o["over"])
 
 
 def batch_render(items: list[tuple[str, np.ndarray]], target: float) -> list[dict]:
