@@ -90,11 +90,26 @@ def _exposure_weight(x: np.ndarray, w_contrast: float) -> np.ndarray:
     return (well * (w_contrast + contrast))[..., None]
 
 
+def auto_radius(height: int, width: int) -> int:
+    """按图片尺寸定引导滤波半径。
+
+    半径是“像素”单位：图越大，同样的 5×5 窗口覆盖的相对面积越小，
+    平滑的**相对**强度就变弱，结果会明显更噪、更容易过曝——
+    表现出来就是“网页预览好看，点下载却是另一张图”。
+
+    这里让半径跟着短边走，保证不同分辨率下平滑范围一致。
+    600×400 的评测图算出来仍是 2，所以 18.39 dB 这个数字不受影响。
+    """
+    return max(BIMEF_RADIUS, int(round(min(height, width) / 300)))
+
+
 def bimef(img: np.ndarray, target: float = BIMEF_TARGET,
           exposure: float = BIMEF_EXPOSURE, denoise_k: float = BIMEF_DENOISE,
-          radius: int = BIMEF_RADIUS, w_contrast: float = BIMEF_CONTRAST_W) -> np.ndarray:
+          radius: int | None = None, w_contrast: float = BIMEF_CONTRAST_W) -> np.ndarray:
     """多曝光融合。target 是最终亮度，也是界面上唯一暴露的滑块。"""
     img = np.clip(np.asarray(img, dtype=np.float64), 0.0, 1.0)
+    if radius is None:
+        radius = auto_radius(img.shape[0], img.shape[1])
 
     i1 = np.clip(img ** (1.0 / exposure), 0.0, 1.0)
     i2 = np.clip(img ** (2.0 / exposure), 0.0, 1.0)

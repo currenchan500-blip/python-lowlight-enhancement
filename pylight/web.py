@@ -26,8 +26,11 @@ try:
 except Exception:  # pragma: no cover
     Image = None
 
-PREVIEW_EDGE = 900
-STORE_EDGE = 2000
+# 预览与下载必须用同一个工作分辨率，否则同一张图会出现两种结果：
+# 极暗图要放大几十倍，被裁到 1.0 的像素会把整体亮度抬起来——
+# 结果就是"预览好看、一点下载却是另一张更亮更糊的图"。
+PREVIEW_EDGE = 1100
+STORE_EDGE = 1100
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 MAX_UPLOADS = 24
 
