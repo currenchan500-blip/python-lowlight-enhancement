@@ -39,6 +39,10 @@ DESCRIPTIONS = {
     # ---- 算法：复现性（关键） ----
     "tests.test_enhance.TestReproducibility.test_single_image_psnr": "1.png 的 PSNR 必须是 23.99±0.05 dB",
     "tests.test_enhance.TestReproducibility.test_dataset_average": "15 张平均 PSNR 必须是 18.39±0.1 dB",
+    # ---- 算法：滤波半径 ----
+    "tests.test_enhance.TestAutoRadius.test_eval_size_keeps_radius_2": "评测图（600×400）的滤波半径必须仍是 2",
+    "tests.test_enhance.TestAutoRadius.test_large_image_gets_bigger_radius": "大图自动用更大的滤波半径",
+    "tests.test_enhance.TestAutoRadius.test_never_below_minimum": "小图半径不低于下限 2",
     # ---- 指标：PSNR / SSIM ----
     "tests.test_metrics.TestMetrics.test_psnr_identical": "相同两张图 PSNR 应为无穷大（返回 99）",
     "tests.test_metrics.TestMetrics.test_psnr_known_value": "PSNR 公式正确（手算 20 dB 对得上）",
@@ -82,6 +86,8 @@ GROUPS = {
     "test_enhance.TestAnalyze": "算法 · 场景判定",
     "test_enhance.TestEvaluate": "算法 · 评测台",
     "test_enhance.TestReproducibility": "算法 · 复现性（最关键）",
+    "test_enhance.TestAutoRadius": "算法 · 滤波半径自适应",
+    "test_enhance.TestRecommendation": "算法 · 亮度推荐规则",
     "test_metrics.TestMetrics": "指标 · PSNR / SSIM",
     "test_metrics.TestDiagnose": "指标 · 无参考诊断",
     "test_web.WebServerCase": "网页 · 真实 HTTP 接口",
