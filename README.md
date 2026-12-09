@@ -71,6 +71,26 @@ python run.py serve --open           # 打开交互界面
 `python run.py` 不带参数就是直接开界面，不做任何评测。
 想看六种方法的对比表，另开一个终端跑 `python run.py evaluate`。
 
+> **【下载的是 ZIP 压缩包？看这里】**
+>
+> GitHub 的「Download ZIP」解压后会**多套一层同名文件夹**：
+>
+> ```
+> python-lowlight-enhancement-main\      ← 外层，里面只有一层文件夹
+> └── python-lowlight-enhancement-main\  ← 真正的项目，run.py 在这里
+> ```
+>
+> **必须进到里面有 `run.py` 的那一层**再执行上面的命令，否则会报
+> `can't open file 'run.py': No such file or directory`。
+>
+> **右键没有「在终端中打开」怎么办？** 两种更可靠的办法：
+>
+> 1. 点一下文件夹窗口顶部的**地址栏**，输入 `powershell` 按回车
+>    （Win10 / Win11 都可用，最省事）；
+> 2. 在文件夹空白处 **Shift + 右键** → 「在此处打开 PowerShell 窗口」。
+>
+> 确认位置对不对：敲 `dir` 回车，能看到 `run.py`、`pylight`、`data` 就说明位置对了。
+
 ### 命令一览
 
 | 命令 | 做什么 |
