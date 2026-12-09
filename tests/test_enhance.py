@@ -160,6 +160,23 @@ class TestReproducibility(unittest.TestCase):
         self.assertAlmostEqual(float(np.mean(ps)), 18.39, delta=0.1)
 
 
+class TestAutoRadius(unittest.TestCase):
+    """引导滤波半径随图片尺寸走。
+
+    评测图是 600×400，半径必须仍然是 2——否则 18.39 dB 那个基准会变。
+    同时保证大图上半径确实变大了（否则"预览好看、下载难看"）。
+    """
+
+    def test_eval_size_keeps_radius_2(self):
+        self.assertEqual(traditional.auto_radius(400, 600), 2)
+
+    def test_large_image_gets_bigger_radius(self):
+        self.assertGreater(traditional.auto_radius(1769, 2369), 4)
+
+    def test_never_below_minimum(self):
+        self.assertEqual(traditional.auto_radius(60, 80), 2)
+
+
 class TestRecommendation(unittest.TestCase):
     """「帮我挑亮度」的推荐规则。
 
