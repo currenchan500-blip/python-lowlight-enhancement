@@ -62,14 +62,126 @@ for Low-light Image Enhancement*, 2017）。
 
 ## 二、快速开始
 
-```bash
-pip install -r requirements.txt      # numpy + Pillow，约 25MB
-python run.py check                  # 环境自检
-python run.py serve --open           # 打开交互界面
+不需要 git，不需要 GPU，不需要下载模型，**只要电脑上装了 Python 3.9 以上**。
+
+### 第 1 步 · 下载压缩包
+
+![下载压缩包](assets/step1-download.png)
+
+1. 打开仓库页面 <https://github.com/currenchan500-blip/python-lowlight-enhancement>
+2. 点右上角绿色的 **`<> Code`** 按钮
+3. 在弹出菜单最下面选 **`Download ZIP`**
+
+浏览器会下载一个 `python-lowlight-enhancement-main.zip`。
+
+### 第 2 步 · 解压（注意会套两层同名文件夹）
+
+右键压缩包 → **全部解压缩**。解压后打开，会先看到一个外层文件夹，**里面还有一个同名的**：
+
+```
+python-lowlight-enhancement-main\          ← 外层，点进去
+└── python-lowlight-enhancement-main\      ← 真正的项目在这里
+    ├── run.py
+    ├── pylight\
+    ├── data\
+    ├── samples\
+    ├── tests\
+    └── ...
 ```
 
-`python run.py` 不带参数就是直接开界面，不做任何评测。
-想看六种方法的对比表，另开一个终端跑 `python run.py evaluate`。
+**必须进到第二层**——也就是能看到 `run.py`、`pylight`、`data` 的那一层。
+在外层执行命令会报 `can't open file 'run.py'`。
+
+### 第 3 步 · 在这一层打开 PowerShell
+
+![地址栏输入 powershell](assets/step2-folder.png)
+
+1. 双击进入**第二层**文件夹
+2. 点一下窗口顶部的**地址栏**（红框处，显示 `D:\...\python-lowlight-enhancement-main` 那一行）
+3. 输入 `powershell`，按回车
+
+会弹出一个终端窗口，路径就是当前文件夹。**这一步不用找右键菜单，任何 Windows 版本都能用。**
+
+下红框是 `run.py`——能看到它，说明位置对了。
+
+### 第 4 步 · 粘贴这三行，回车
+
+![三行命令](assets/step3-commands.png)
+
+```powershell
+pip install -r requirements.txt      # 装依赖：numpy + Pillow，约 25MB
+python run.py check                  # 环境自检
+python run.py serve --open           # 启动交互界面
+```
+
+三行可以**一次性粘贴**进去，PowerShell 会依次执行：装依赖 → 自检 → 启动。
+
+![终端输出](assets/step4-running.png)
+
+看到最后一行
+
+```
+[低照增强] 交互预览：http://127.0.0.1:8800
+```
+
+就成了。浏览器会在 1 秒内自动打开；没打开就手动访问 `http://127.0.0.1:8800`。
+
+> ⚠️ **这个终端窗口不能关**，关掉服务就停了，浏览器会显示无法连接。
+
+### 第 5 步 · 拖入示例照片试试
+
+`samples\` 目录里有两张真实照片，随仓库一起下载下来：
+
+| 文件 | 内容 | 特点 |
+|---|---|---|
+| `dorm.jpg` | 宿舍夜景，只开一盏台灯 | 极暗，**最能看出效果** |
+| `classroom.png` | 教室逆光 | 窗户很亮，用来看高光保护 |
+
+1. 把 `dorm.jpg` 直接**拖进**页面中间那个相纸框（或点右上角「上传照片」）
+2. 约 0.2 秒出结果，**拖动中间的粉色圆点**左右对比
+3. 点左侧「**帮我挑亮度**」，一次渲染四档亮度，黄色标签是程序推荐的那一档
+4. 满意了点「**下载结果**」，保存增强后的 PNG
+
+### 第 6 步 · 结束
+
+回到那个终端窗口，按 **`Ctrl + C`** 停止服务。
+
+---
+
+### 方式 B：用 git 克隆（装了 git 的话）
+
+```powershell
+git clone https://github.com/currenchan500-blip/python-lowlight-enhancement.git
+cd python-lowlight-enhancement
+pip install -r requirements.txt
+python run.py serve --open
+```
+
+这种方式**没有套娃文件夹**，`cd` 进去就是项目根目录。
+
+---
+
+### 卡住了看这里
+
+| 现象 | 原因 | 解决 |
+|---|---|---|
+| `can't open file 'run.py'` | 还在外层文件夹 | 敲 `dir` 看有没有 `run.py`，没有就 `cd python-lowlight-enhancement-main` 再试 |
+| `'python' 不是内部或外部命令`<br>或突然弹出微软商店 | Python 没装好 / 没加进 PATH | 改用 `py`，见下 |
+| `No module named 'numpy'` | `pip` 和 `python` 不是同一个解释器 | 统一改成 `py` |
+| `端口 8800 已被占用` | 上次的服务没关 | `python run.py serve --port 8801` |
+| 浏览器没自动打开 | `--open` 没生效 | 手动访问 `http://127.0.0.1:8800` |
+
+**用 `py` 代替 `python`**（Windows 装了 Python 一般都有这个启动器）：
+
+```powershell
+py --version                         # 有版本号就用下面这套
+py -m pip install -r requirements.txt
+py run.py check
+py run.py serve --open
+```
+
+> **关键**：`pip install` 和 `python run.py` 必须用同一种启动方式。
+> 用 `python` 装、用 `py` 跑，就会报找不到 numpy。
 
 ### 命令一览
 
