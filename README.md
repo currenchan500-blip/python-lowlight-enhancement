@@ -148,43 +148,6 @@ python run.py serve --open           # 启动交互界面
 
 另外，如果想看更多的测试命令，可以在终端页面停止网页服务后，复制命令一览到终端回车测试。
 
----
-
-### 方式 B：用 git 克隆（装了 git 的话）
-
-```powershell
-git clone https://github.com/currenchan500-blip/python-lowlight-enhancement.git
-cd python-lowlight-enhancement
-pip install -r requirements.txt
-python run.py serve --open
-```
-
-这种方式**没有套娃文件夹**，`cd` 进去就是项目根目录。
-
----
-
-### 卡住了看这里
-
-| 现象 | 原因 | 解决 |
-|---|---|---|
-| `can't open file 'run.py'` | 还在外层文件夹 | 敲 `dir` 看有没有 `run.py`，没有就 `cd python-lowlight-enhancement-main` 再试 |
-| `'python' 不是内部或外部命令`<br>或突然弹出微软商店 | Python 没装好 / 没加进 PATH | 改用 `py`，见下 |
-| `No module named 'numpy'` | `pip` 和 `python` 不是同一个解释器 | 统一改成 `py` |
-| `端口 8800 已被占用` | 上次的服务没关 | `python run.py serve --port 8801` |
-| 浏览器没自动打开 | `--open` 没生效 | 手动访问 `http://127.0.0.1:8800` |
-
-**用 `py` 代替 `python`**（Windows 装了 Python 一般都有这个启动器）：
-
-```powershell
-py --version                         # 有版本号就用下面这套
-py -m pip install -r requirements.txt
-py run.py check
-py run.py serve --open
-```
-
-> **关键**：`pip install` 和 `python run.py` 必须用同一种启动方式。
-> 用 `python` 装、用 `py` 跑，就会报找不到 numpy。
-
 ### 命令一览
 
 | 命令 | 做什么 |
